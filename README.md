@@ -1,5 +1,5 @@
 # aircargo
-On-flight transfer of your files — a departures-board terminal app with end-to-end encryption.
+On-flight transfer of your files —> a departures-board terminal app with end-to-end encryption.
 No accounts, no cloud: computers on the same network find each other, phones join by scanning a QR code.
 
 ```
