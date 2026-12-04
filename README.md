@@ -25,12 +25,13 @@ Enter the same **shared secret** everywhere. Your hostname is your callsign.
 
 | Do | How |
 |---|---|
-| Chat | type and press Enter |
-| Send files | drag them onto the terminal, or `/send ~/Photos/*.jpg` |
-| Add a phone | **F2** → scan the boarding pass → **⇪ SHIP** to send, tap an arrival to save (keep the screen on while transferring) |
+| Chat | type and press Enter (or click **>**) |
+| Send files | click **📎** and tick files, drag them onto the terminal, or `/send ~/Photos/*.jpg` |
+| Add a phone | **F2** → scan the boarding pass → **📎** to send, tap an arrival to save (keep the screen on while transferring) |
 | Open a received file | Enter on its row · **F5** opens the downloads folder |
 | Colours | **F4** cycles amber / green / blue / white, or start with `--phosphor blue` |
-| Quit | **F10** (land) |
+| Copy text | drag across the tower with the mouse — it's copied automatically |
+| Quit | **F10** or **Ctrl+Q** (land) |
 
 Received files land in `~/Downloads/aircargo/<sender>/`. Each flight shows **TIME** (ETA while in flight,
 then the clock time it landed) and **FLT TIME**; the tower logs size and speed.

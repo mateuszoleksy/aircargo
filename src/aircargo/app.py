@@ -21,10 +21,10 @@ from rich.text import Text
 from textual import events
 from textual.app import App, ComposeResult
 from textual.binding import Binding
-from textual.containers import Horizontal, Vertical
+from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.screen import ModalScreen, Screen
 from textual.theme import Theme
-from textual.widgets import DataTable, Footer, Input, RichLog, Static
+from textual.widgets import Button, DataTable, DirectoryTree, Footer, Input, Static
 
 from aircargo import __version__
 from aircargo.art import LOGO, PLANE, TAGLINE, WIDTH
@@ -52,11 +52,13 @@ HELP = [
     " <text>              broadcast a message to the room",
     " /send <path…>       ship files, folders or globs to everyone",
     " drag & drop         drop files onto the window: instant takeoff",
+    " 📎 / >              pick files to ship / send the message",
+    " select text         drag with the mouse: copied automatically",
     " /qr  (F2)           boarding pass: scan with a phone to join",
     " /who                aircraft in your airspace",
     " /hangar             open the downloads folder",
     " ENTER on arrival    open the received file",
-    " F4 phosphor  F5 hangar  F10 land (quit)",
+    " F4 phosphor  F5 hangar  F10 / ctrl+q land (quit)",
     "───────────────────────────────────────────────────────",
 ]
 
@@ -244,6 +246,98 @@ class BoardingPass(ModalScreen):
         self.query_one("#pass").border_title = "AIRCARGO"
 
 
+class Tower(VerticalScroll):
+    """The tower log. Built from one Static per line (not RichLog) so the text can be
+    selected with the mouse and copied."""
+
+    MAX_LINES = 500
+    DEFAULT_CSS = "Tower > Static { width: 100%; height: auto; }"
+
+    def write(self, text: Text) -> None:
+        follow = self.scroll_y >= self.max_scroll_y - 1  # don't yank the view if the user scrolled up
+        line = Static(text)
+        line.plain = text.plain  # type: ignore[attr-defined]
+        self.mount(line)
+        for old in list(self.children)[: max(0, len(self.children) - self.MAX_LINES)]:
+            old.remove()
+        if follow:
+            self.call_after_refresh(self.scroll_end, animate=False)
+
+    @property
+    def lines(self) -> list[str]:
+        return [getattr(c, "plain", "") for c in self.children]
+
+
+class CargoTree(DirectoryTree):
+    ICON_NODE = "▸ "
+    ICON_NODE_EXPANDED = "▾ "
+
+    def __init__(self, path: Path, picked: set[Path]) -> None:
+        super().__init__(path)
+        self.picked = picked
+
+    def filter_paths(self, paths):
+        return [p for p in paths if not p.name.startswith(".")]
+
+    def render_label(self, node, base_style, style):
+        picked = node.data is not None and node.data.path in self.picked
+        self.ICON_FILE = "■ " if picked else "□ "
+        return super().render_label(node, base_style, style)
+
+
+class CargoPicker(ModalScreen[list[Path]]):
+    """📎: browse and tick files, then ship them. Works where drag & drop can't (Termux, SSH)."""
+
+    BINDINGS = [Binding("escape", "dismiss([])", "CANCEL"), Binding("ctrl+s", "ship", "SHIP")]
+    DEFAULT_CSS = """
+    CargoPicker { align: center middle; background: $background 70%; }
+    #picker { width: 80%; max-width: 100; height: 80%; border: heavy $primary; background: $background; padding: 0 1; }
+    #manifest { height: 1; color: $accent; text-style: bold; margin-bottom: 1; }
+    CargoTree { height: 1fr; background: $background; }
+    #picker-buttons { height: 3; align-horizontal: right; }
+    #picker-buttons Button { margin-left: 1; }
+    """
+
+    def __init__(self, root: Path) -> None:
+        super().__init__()
+        self.root = root
+        self.picked: set[Path] = set()
+
+    def compose(self) -> ComposeResult:
+        with Vertical(id="picker"):
+            yield Static(id="manifest")
+            yield CargoTree(self.root, self.picked)
+            with Horizontal(id="picker-buttons"):
+                yield Button("CANCEL", id="cancel")
+                yield Button("SHIP ▸", id="ship", variant="primary")
+
+    def on_mount(self) -> None:
+        self.query_one("#picker").border_title = f"SELECT CARGO ─ {self.root}"
+        self.update_manifest()
+        self.query_one(CargoTree).focus()
+
+    def update_manifest(self) -> None:
+        total = sum(p.stat().st_size for p in self.picked if p.exists())
+        text = (f"MANIFEST: {len(self.picked)} item(s), {human(total)} ─ ctrl+s or SHIP ▸ to depart"
+                if self.picked else "click / ENTER a file to tick it ─ ▸ folders open")
+        self.query_one("#manifest", Static).update(Text(text))
+
+    def on_directory_tree_file_selected(self, event: DirectoryTree.FileSelected) -> None:
+        self.picked.symmetric_difference_update({event.path})
+        event.node.refresh()  # the tree caches rendered lines; repaint this one for □ → ■
+        self.update_manifest()
+
+    def action_ship(self) -> None:
+        self.dismiss(sorted(self.picked))
+
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        event.stop()
+        if event.button.id == "ship":
+            self.action_ship()
+        else:
+            self.dismiss([])
+
+
 @dataclass
 class Row:
     table: DataTable
@@ -267,7 +361,7 @@ class AirCargoApp(App):
         Binding("f4", "phosphor", "PHOSPHOR"),
         Binding("f5", "hangar", "HANGAR"),
         Binding("f10", "quit", "LAND"),
-        Binding("ctrl+c", "quit", "LAND", show=False, priority=True),
+        Binding("ctrl+q", "quit", "LAND", show=False, priority=True),
     ]
 
     def __init__(self, name: str, secret: str, downloads: Path, *, relay: str | None = None,
@@ -294,8 +388,11 @@ class AirCargoApp(App):
             yield Static(id="clock")
         yield DataTable(id="arrivals", cursor_type="row", zebra_stripes=True)
         yield DataTable(id="departures", cursor_type="none", zebra_stripes=True)
-        yield RichLog(id="tower", wrap=True, markup=False)
-        yield Input(id="cmd", placeholder="talk to the tower, drop files here, or /help")
+        yield Tower(id="tower")
+        with Horizontal(id="tx"):
+            yield Button("📎", id="attach", tooltip="pick files to ship")
+            yield Input(id="cmd", placeholder="talk to the tower, drop files here, or /help")
+            yield Button(">", id="send", tooltip="send")
         yield Footer()
 
     def on_mount(self) -> None:
@@ -304,7 +401,7 @@ class AirCargoApp(App):
         self.theme = self.phosphor if self.phosphor in {t.name for t in THEMES} else THEMES[0].name
         self.arrivals = self.query_one("#arrivals", DataTable)
         self.departures = self.query_one("#departures", DataTable)
-        self.tower = self.query_one("#tower", RichLog)
+        self.tower = self.query_one("#tower", Tower)
         self.arrivals.border_title = "ARRIVALS"
         self.departures.border_title = "DEPARTURES"
         self.tower.border_title = "TOWER"
@@ -513,8 +610,45 @@ class AirCargoApp(App):
 
     # ── input ─────────────────────────────────────────────────────────────
     def on_input_submitted(self, event: Input.Submitted) -> None:
-        text = event.value.strip()
-        event.input.value = ""
+        self.submit()
+
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        if event.button.id == "send":
+            self.submit()
+        elif event.button.id == "attach":
+            self.action_attach()
+        self.query_one("#cmd", Input).focus()
+
+    def action_attach(self) -> None:
+        def shipped(files: list[Path] | None) -> None:
+            if files:
+                self.ship(files)
+
+        self.push_screen(CargoPicker(Path.home()), shipped)
+
+    def on_text_selected(self, event: events.TextSelected) -> None:
+        """Copy on select, like a terminal: drag across tower lines and it's on the clipboard."""
+        text = self.screen.get_selected_text()
+        if text and text.strip():
+            self.copy_to_clipboard(text)
+            self.notify(f"copied {len(text)} characters", title="CLIPBOARD", timeout=1.5)
+
+    def copy_to_clipboard(self, text: str) -> None:
+        # Textual uses the terminal's OSC 52 escape, which macOS Terminal.app ignores — so also
+        # hand it to the OS clipboard tool when there is one.
+        super().copy_to_clipboard(text)
+        for cmd in (["pbcopy"], ["wl-copy"], ["xclip", "-selection", "clipboard"], ["termux-clipboard-set"]):
+            if shutil.which(cmd[0]):
+                try:
+                    subprocess.run(cmd, input=text.encode(), timeout=2, check=False)  # noqa: S603
+                except (OSError, subprocess.SubprocessError):
+                    continue
+                break
+
+    def submit(self) -> None:
+        box = self.query_one("#cmd", Input)
+        text = box.value.strip()
+        box.value = ""
         if not text:
             return
         if self.handle_drop(text):

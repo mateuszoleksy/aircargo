@@ -65,7 +65,10 @@
   }
   button:active, .btn:active { background: var(--acc); }
   #files { display: none; }
-  footer { display: flex; gap: 14px; padding: 3px 8px; background: var(--panel); font-size: 12px; color: var(--dim); }
+  .btn.icon { width: 46px; justify-content: center; padding: 0; font-size: 20px; }
+  .btn.ghost { background: transparent; color: var(--fg); border: 3px solid var(--dim); }
+  .btn.ghost:active { border-color: var(--fg); background: var(--panel); }
+  footer { display: flex; gap: 14px; white-space: nowrap; overflow: hidden; padding: 3px 8px; background: var(--panel); font-size: 12px; color: var(--dim); }
   footer b { color: var(--fg); }
 
   /* take-off screen — same drawing as the terminal (aircargo/art.py) */
@@ -144,14 +147,20 @@
 <fieldset class="box" id="dep"><legend>DEPARTURES</legend><div class="scroll">
   <table><colgroup><col class="c-flt"><col class="c-who"><col><col class="c-size"><col class="c-time"><col class="c-dur"><col class="c-st"></colgroup>
     <thead><tr><th>FLT</th><th>TO</th><th>CARGO</th><th class="wide">SIZE</th><th class="wide">TIME</th><th class="wide">FLT TIME</th><th>STATUS</th></tr></thead>
-    <tbody><tr class="empty"><td colspan="7">— tap SHIP to send files —</td></tr></tbody></table>
+    <tbody><tr class="empty"><td colspan="7">— tap 📎 to send files —</td></tr></tbody></table>
 </div></fieldset>
 <fieldset class="box" id="tower"><legend>TOWER</legend><div class="scroll" id="towerscroll"><div id="log"></div></div></fieldset>
 
 <form id="bar" autocomplete="off">
-  <input id="msg" enterkeyhint="send" placeholder="talk to the tower, or /help">
-  <label class="btn" for="files">↑ TX</label>
+  <label class="btn icon ghost" for="files" title="attach files" aria-label="attach files">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2"
+         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M20.5 11.5l-8.4 8.4a5 5 0 0 1-7.1-7.1l8.4-8.4a3.4 3.4 0 0 1 4.8 4.8l-8.4 8.4a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8"/>
+    </svg>
+  </label>
   <input id="files" type="file" multiple>
+  <input id="msg" enterkeyhint="send" placeholder="message, or /help">
+  <button type="submit" class="btn icon" aria-label="send">&gt;</button>
 </form>
 <footer><span><b>tap</b> arrival = save</span><span><b>tap</b> header = phosphor</span><span><b>/help</b></span></footer>
 
@@ -510,7 +519,8 @@ async function flyOne({ fid, f }) {
 const HELP = [
   "─── TOWER MANUAL ─────────────────────",
   " <text>        broadcast to the room",
-  " SHIP        pick files to send",
+  " 📎            pick files to send",
+  " >             send the message",
   " tap arrival   save the file",
   " /who          aircraft in your airspace",
   " /name NAME    change your callsign",

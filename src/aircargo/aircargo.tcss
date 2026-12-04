@@ -12,7 +12,7 @@ Screen {
 #title { width: 1fr; }
 #clock { width: auto; }
 
-DataTable, RichLog {
+DataTable, Tower {
     background: $background;
     border: heavy $secondary;
     border-title-color: $primary;
@@ -20,7 +20,7 @@ DataTable, RichLog {
     scrollbar-color: $secondary;
     scrollbar-background: $background;
 }
-DataTable:focus, RichLog:focus {
+DataTable:focus, Tower:focus {
     border: heavy $primary;
     background-tint: transparent;
 }
@@ -40,6 +40,18 @@ DataTable > .datatable--cursor {
     background: $primary 35%;
     color: $accent;
 }
+
+#tx { height: 3; }
+#tx Button {
+    width: 5; min-width: 5; height: 3;
+    border: heavy $secondary; background: $background; color: $primary; text-style: bold;
+}
+#tx Button:hover { background: $panel; color: $accent; }
+#tx Button:focus { border: heavy $primary; text-style: bold; }
+#tx #attach { width: 6; min-width: 6; }  /* 📎 is a double-width glyph: 1 pad + 2 + 1 pad */
+#tx Input { width: 1fr; }
+Button.-primary { background: $primary; color: $background; border: none; }
+Button { background: $panel; color: $primary; border: none; }
 
 Input {
     background: $background;
