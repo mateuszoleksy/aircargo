@@ -1,0 +1,53 @@
+Screen {
+    background: $background;
+    color: $foreground;
+}
+
+#masthead {
+    height: 1;
+    background: $primary;
+    color: $background;
+    text-style: bold;
+}
+#title { width: 1fr; }
+#clock { width: auto; }
+
+DataTable, RichLog {
+    background: $background;
+    border: heavy $secondary;
+    border-title-color: $primary;
+    border-title-style: bold;
+    scrollbar-color: $secondary;
+    scrollbar-background: $background;
+}
+DataTable:focus, RichLog:focus {
+    border: heavy $primary;
+    background-tint: transparent;
+}
+
+#arrivals   { height: 2fr; }
+#departures { height: 1fr; }
+#tower      { height: 1fr; min-height: 6; }
+
+DataTable > .datatable--header {
+    background: $panel;
+    color: $accent;
+    text-style: bold;
+}
+DataTable > .datatable--even-row { background: $panel 40%; }
+DataTable > .datatable--odd-row  { background: $background; }
+DataTable > .datatable--cursor {
+    background: $primary 35%;
+    color: $accent;
+}
+
+Input {
+    background: $background;
+    color: $accent;
+    border: heavy $secondary;
+}
+Input:focus { border: heavy $primary; }
+Input > .input--placeholder { color: $secondary; }
+Input > .input--cursor { background: $primary; color: $background; }
+
+Footer { background: $panel; }
