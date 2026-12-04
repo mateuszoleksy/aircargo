@@ -168,3 +168,7 @@ Not audited. Fine for your own devices on your own network; don't rely on it aga
 | `src/aircargo/relay.py` | optional relay |
 | `src/aircargo/art.py` | take-off screen drawing |
 | `src/aircargo/web/` | phone page + vendored crypto (`scripts/build-noble.sh` rebuilds it) |
+
+
+# Disclaimer
+This project aims for localhost only
