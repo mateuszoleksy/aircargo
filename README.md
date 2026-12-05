@@ -12,6 +12,9 @@ No accounts, no cloud: computers on the same network find each other, phones joi
 
 # DEMO
 
+<img width="1815" height="1092" alt="Screenshot 2026-12-05 at 16 46 00" src="https://github.com/user-attachments/assets/007cdb0d-7845-4896-878b-964c2dcd3437" />
+
+
 ![DEMO](image-1.png)
 
 ## Quick start
