@@ -186,6 +186,8 @@ function readKey() {
   const m = /[#&]k=([A-Za-z0-9_-]{43})(?:&|$)/.exec(location.hash);
   const g = /[#&]g=([0-9A-F]{4})(?:&|$)/.exec(location.hash);
   if (g) session.set("aircargo.g", g[1]);
+  const p = /[#&]p=([a-z]+)(?:&|$)/.exec(location.hash);
+  if (p) session.set("aircargo.p", p[1]);  // the station's colour: used until you pick your own
   const k = m ? m[1] : session.get("aircargo.k");
   if (m && session.set("aircargo.k", m[1])) history.replaceState(null, "", location.pathname);  // off the URL bar
   if (!k) return null;
@@ -567,8 +569,12 @@ $("#files").onchange = (e) => {
 };
 
 // ── boot ─────────────────────────────────────────────────────────────────────
-if (PHOSPHORS.includes(local.get("aircargo.ph"))) {
-  document.documentElement.dataset.ph = local.get("aircargo.ph");
+{
+  const ph = [local.get("aircargo.ph"), session.get("aircargo.p")].find((c) => PHOSPHORS.includes(c));
+  if (ph) {
+    document.documentElement.dataset.ph = ph;
+    document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
+  }
 }
 setInterval(() => { refreshMast(); for (const r of rows.values()) tick(r); }, 1000);
 if (typeof noble === "undefined") {

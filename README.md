@@ -32,7 +32,7 @@ Enter the same **shared secret** everywhere. Your hostname is your callsign.
 | Send files | click **📎** and tick files, drag them onto the terminal, or `/send ~/Photos/*.jpg` |
 | Add a phone | **F2** → scan the boarding pass → **📎** to send, tap an arrival to save (keep the screen on while transferring) |
 | Open a received file | Enter on its row · **F5** opens the downloads folder |
-| Colours | **F4** cycles amber / green / blue / white, or start with `--phosphor blue` |
+| Colours | **F4** cycles amber / green / blue / white — remembered for next time (`~/.config/aircargo/config.json`). `--phosphor blue` overrides once. A phone starts in the station's colour; tap its header to pick its own |
 | Copy text | drag across the tower with the mouse — it's copied automatically |
 | Quit | **F10** or **Ctrl+Q** (land) |
 
@@ -185,6 +185,7 @@ Not audited. Fine for your own devices on your own network; don't rely on it aga
 | `src/aircargo/session.py` | protocol: links, handshake, forwarding, file transfer, HTTP for the phone page |
 | `src/aircargo/discovery.py` | encrypted UDP beacons |
 | `src/aircargo/crypto.py` | key derivation, frame sealing |
+| `src/aircargo/config.py` | remembered preferences (colour) |
 | `src/aircargo/relay.py` | optional relay |
 | `src/aircargo/art.py` | take-off screen drawing |
 | `src/aircargo/web/` | phone page + vendored crypto (`scripts/build-noble.sh` rebuilds it) |

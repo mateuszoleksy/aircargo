@@ -10,6 +10,14 @@ import sys
 from pathlib import Path
 
 LAN_PORT = 47475
+PHOSPHORS = ["amber", "green", "blue", "white"]
+
+
+def saved_phosphor() -> str:
+    from aircargo import config
+
+    ph = config.load().get("phosphor")
+    return ph if ph in PHOSPHORS else "amber"
 
 
 def peer_addr(text: str) -> tuple[str, int]:
@@ -34,9 +42,10 @@ def main() -> None:
     p.add_argument("--peer", action="append", type=peer_addr, default=[], metavar="HOST[:PORT]",
                    help=f"LAN: dial this station directly when discovery is blocked (repeatable; port {LAN_PORT})")
     p.add_argument("--port", type=int, default=LAN_PORT, help="LAN: port to listen on (default %(default)s)")
-    p.add_argument("--phosphor", choices=["amber", "green", "blue", "white"],
-                   default=os.environ.get("AIRCARGO_PHOSPHOR", "amber"),
-                   help="screen colour (env AIRCARGO_PHOSPHOR, default %(default)s; F4 cycles)")
+    p.add_argument("--phosphor", choices=PHOSPHORS,
+                   default=os.environ.get("AIRCARGO_PHOSPHOR") or saved_phosphor(),
+                   help="screen colour (env AIRCARGO_PHOSPHOR; default: the last one picked with F4, "
+                        "remembered in ~/.config/aircargo/config.json)")
     p.add_argument("--no-splash", action="store_true", help="skip the take-off screen")
     p.add_argument("--name", default=socket.gethostname().split(".")[0],
                    help="your callsign (default: hostname)")

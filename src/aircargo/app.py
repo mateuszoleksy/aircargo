@@ -26,7 +26,7 @@ from textual.screen import ModalScreen, Screen
 from textual.theme import Theme
 from textual.widgets import Button, DataTable, DirectoryTree, Footer, Input, Static
 
-from aircargo import __version__
+from aircargo import __version__, config
 from aircargo.art import LOGO, PLANE, TAGLINE, WIDTH
 from aircargo.crypto import derive
 from aircargo.session import LAN_PORT, Session
@@ -399,6 +399,7 @@ class AirCargoApp(App):
         for theme in THEMES:
             self.register_theme(theme)
         self.theme = self.phosphor if self.phosphor in {t.name for t in THEMES} else THEMES[0].name
+        self._remember_theme = True  # from here on, theme changes are the user's choice
         self.arrivals = self.query_one("#arrivals", DataTable)
         self.departures = self.query_one("#departures", DataTable)
         self.tower = self.query_one("#tower", Tower)
@@ -742,8 +743,13 @@ class AirCargoApp(App):
         elif not self.lan_address:
             self.say("?STILL WARMING UP ─ try again in a second", "bold")
         else:
-            url = f"http://{self.lan_address}/#k={self._pass_key}&g={self.gate}"
+            url = f"http://{self.lan_address}/#k={self._pass_key}&g={self.gate}&p={self.theme.removeprefix('phosphor-')}"
             self.push_screen(BoardingPass(url, self.gate, f"http://{self.lan_address}"))
+
+    def watch_theme(self, theme: str) -> None:
+        # F4, the command palette, whatever changed it: remember it for next time
+        if getattr(self, "_remember_theme", False) and theme.startswith("phosphor-"):
+            config.save(phosphor=theme.removeprefix("phosphor-"))
 
     def action_phosphor(self) -> None:
         names = [t.name for t in THEMES]
