@@ -47,6 +47,23 @@ then the clock time it landed) and **FLT TIME**; the tower logs size and speed.
 | `--name` · `--downloads` · `--port` · `--no-splash` | callsign · arrivals folder · listen port · skip the take-off screen |
 | `AIRCARGO_SECRET` · `AIRCARGO_RELAY` · `AIRCARGO_DOWNLOADS` · `AIRCARGO_PHOSPHOR` | environment equivalents |
 
+### Docker
+
+Images for amd64 and arm64 are published to `ghcr.io/mateuszoleksy/aircargo` on every push to `main`
+(`:latest`) and every `v*` tag (`:1.2.3`). Or build your own with `docker build -t aircargo .`.
+
+```sh
+# relay — the best fit for a container: headless, put it on any server
+docker run -d --restart unless-stopped -p 8765:8765 ghcr.io/mateuszoleksy/aircargo relay
+
+# station — Linux only; host networking so beacons and phones reach it
+docker run -it --network host --hostname kestrel \
+  -v ~/Downloads/aircargo:/downloads ghcr.io/mateuszoleksy/aircargo
+```
+
+On macOS/Windows Docker runs inside a VM, so LAN discovery and the phone QR code can't reach the
+container — run the station with `uvx` there, or point it at a relay with `--relay`.
+
 ## How it works
 
 ### Topology
@@ -171,6 +188,8 @@ Not audited. Fine for your own devices on your own network; don't rely on it aga
 | `src/aircargo/relay.py` | optional relay |
 | `src/aircargo/art.py` | take-off screen drawing |
 | `src/aircargo/web/` | phone page + vendored crypto (`scripts/build-noble.sh` rebuilds it) |
+| `Dockerfile` | one image: `aircargo relay` or a station |
+| `.github/workflows/docker.yml` | builds and pushes the image to ghcr.io |
 
 
 # Disclaimer
