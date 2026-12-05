@@ -18,7 +18,7 @@ No accounts, no cloud: computers on the same network find each other, phones joi
 
 ```sh
 # on every computer on the same Wi-Fi — no server needed
-uvx --from git+https://github.com/<you>/aircargo aircargo
+uvx --from git+https://github.com/mateuszoleksy/aircargo aircargo
 ```
 
 Enter the same **shared secret** everywhere. Your hostname is your callsign.
