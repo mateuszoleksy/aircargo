@@ -138,6 +138,7 @@ class Session:
         self._retry_at: dict[str, float] = {}
         self._peer_sid: dict[str, str] = {}  # manual --peer address -> sid it turned out to be
         self._tasks: set[asyncio.Task] = set()
+        self.palette: dict[str, str] = {}  # the station's screen colours, for the phone page
 
     @property
     def connected(self) -> bool:
@@ -296,15 +297,17 @@ class Session:
             except BaseException:  # noqa: BLE001 — shutting down either way
                 pass
 
-    @staticmethod
-    def _http(connection: Any, request: Request) -> Response | None:
+    def _http(self, connection: Any, request: Request) -> Response | None:
         """Plain HTTP on the WebSocket port: serve the phone page. Upgrades pass through."""
         if request.headers.get("Upgrade", "").lower() == "websocket":
             return None
-        entry = STATIC.get(request.path.split("?", 1)[0])
-        if entry is None:
+        path = request.path.split("?", 1)[0]
+        if path == "/palette.json":  # colours only: nothing secret
+            entry, body = ("", "application/json"), json.dumps(self.palette).encode()
+        elif (entry := STATIC.get(path)) is None:
             return connection.respond(404, "no such gate\n")
-        body = (WEB / entry[0]).read_bytes()
+        else:
+            body = (WEB / entry[0]).read_bytes()
         headers = Headers([
             ("Content-Type", entry[1]), ("Content-Length", str(len(body))),
             ("Cache-Control", "no-store"), ("Referrer-Policy", "no-referrer"),

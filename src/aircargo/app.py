@@ -23,6 +23,7 @@ from textual.app import App, ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.screen import ModalScreen, Screen
+from textual.color import Color
 from textual.theme import Theme
 from textual.widgets import Button, DataTable, DirectoryTree, Footer, Input, Static
 
@@ -31,6 +32,7 @@ from aircargo.art import LOGO, PLANE, TAGLINE, WIDTH
 from aircargo.crypto import derive
 from aircargo.session import LAN_PORT, Session
 
+PHOSPHORS = ["amber", "green", "blue", "white"]
 THEMES = [
     Theme(name="phosphor-amber", primary="#ffb000", secondary="#c88a00", accent="#ffd36b",
           foreground="#ffb000", background="#0c0800", surface="#0c0800", panel="#1c1300",
@@ -366,13 +368,13 @@ class AirCargoApp(App):
 
     def __init__(self, name: str, secret: str, downloads: Path, *, relay: str | None = None,
                  peers: list[tuple[str, int]] | None = None, port: int = LAN_PORT, splash: bool = True,
-                 phosphor: str = "amber") -> None:
+                 theme: str = "amber") -> None:
         super().__init__()
         self.callsign, self._secret, self.downloads = name, secret, downloads
         self.relay, self.peers, self.port = relay, peers or [], port
         self.mode = "RELAY" if relay else "LAN"
         self.splash: Splash | None = Splash() if splash else None
-        self.phosphor = f"phosphor-{phosphor}"
+        self.wanted_theme = f"phosphor-{theme}" if theme in PHOSPHORS else theme
         self._pass_key = ""  # base64url room key for the phone page's URL fragment
         self.lan_address = ""
         self.session: Session | None = None
@@ -398,7 +400,7 @@ class AirCargoApp(App):
     def on_mount(self) -> None:
         for theme in THEMES:
             self.register_theme(theme)
-        self.theme = self.phosphor if self.phosphor in {t.name for t in THEMES} else THEMES[0].name
+        self.theme = self.wanted_theme if self.wanted_theme in self.available_themes else THEMES[0].name
         self._remember_theme = True  # from here on, theme changes are the user's choice
         self.arrivals = self.query_one("#arrivals", DataTable)
         self.departures = self.query_one("#departures", DataTable)
@@ -450,12 +452,15 @@ class AirCargoApp(App):
         self.preflight("GATE ASSIGNED", self.gate)
         self.preflight("AIRSPACE", "LOCAL NETWORK" if self.mode == "LAN" else "VIA RELAY")
         self.say(f"AIRCARGO v{__version__} ─ {self.callsign} AT GATE {self.gate} ─ CARGO HOLD SEALED", "dim")
+        if self.theme != self.wanted_theme:
+            self.say(f"UNKNOWN THEME {self.wanted_theme.removeprefix('phosphor-')!r} ─ ctrl+p → theme lists them", "dim")
         if self.relay:
             self.say(f"CONTACTING TOWER AT {self.relay}", "dim")
         else:
             self.say("LOCAL AIRSPACE ─ no tower needed, every aircraft talks directly", "dim")
         self.session = Session(self.callsign, key, room, self.downloads, self.on_net,
                                relay=self.relay, peers=self.peers, port=self.port)
+        self.share_palette()
         self.run_worker(self.session.run(), name="net")
         if self.splash:
             self.splash.ready()
@@ -747,14 +752,26 @@ class AirCargoApp(App):
             self.push_screen(BoardingPass(url, self.gate, f"http://{self.lan_address}"))
 
     def watch_theme(self, theme: str) -> None:
-        # F4, the command palette, whatever changed it: remember it for next time
-        if getattr(self, "_remember_theme", False) and theme.startswith("phosphor-"):
-            config.save(phosphor=theme.removeprefix("phosphor-"))
+        # F4, the command palette (ctrl+p → tokyo-night …), whatever changed it: remember it for next time
+        if getattr(self, "_remember_theme", False):
+            config.save(theme=theme.removeprefix("phosphor-"))
+        self.share_palette()
+
+    def share_palette(self) -> None:
+        """Hand the current colours to the phone page (served at /palette.json)."""
+        if not self.session:
+            return
+        v = self.get_css_variables()
+        keys = {"fg": "primary", "dim": "secondary", "acc": "accent", "bg": "background",
+                "panel": "panel", "err": "error", "text": "foreground"}
+        self.session.palette = {k: Color.parse(v[c]).hex6 for k, c in keys.items() if c in v}
+        self.session.palette["name"] = self.theme.removeprefix("phosphor-")
+        self.session.palette["dark"] = self.current_theme.dark
 
     def action_phosphor(self) -> None:
         names = [t.name for t in THEMES]
         self.theme = names[(names.index(self.theme) + 1) % len(names)] if self.theme in names else names[0]
-        self.say(f"PHOSPHOR {self.theme.split('-')[1].upper()}", "dim")
+        self.say(f"PHOSPHOR {self.theme.split('-')[1].upper()} ─ ctrl+p → theme for more", "dim")
 
     def action_hangar(self) -> None:
         self.downloads.mkdir(parents=True, exist_ok=True)

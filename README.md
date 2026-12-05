@@ -32,7 +32,7 @@ Enter the same **shared secret** everywhere. Your hostname is your callsign.
 | Send files | click **📎** and tick files, drag them onto the terminal, or `/send ~/Photos/*.jpg` |
 | Add a phone | **F2** → scan the boarding pass → **📎** to send, tap an arrival to save (keep the screen on while transferring) |
 | Open a received file | Enter on its row · **F5** opens the downloads folder |
-| Colours | **F4** cycles amber / green / blue / white — remembered for next time (`~/.config/aircargo/config.json`). `--phosphor blue` overrides once. A phone starts in the station's colour; tap its header to pick its own |
+| Colours | **F4** cycles amber / green / blue / white; **Ctrl+P** → *theme* for Textual's built-ins (tokyo-night, nord, dracula, …). Remembered in `~/.config/aircargo/config.json`; `--theme nord` overrides once. Phones mirror the station's colours live; tap the header to pick their own |
 | Copy text | drag across the tower with the mouse — it's copied automatically |
 | Quit | **F10** or **Ctrl+Q** (land) |
 
@@ -45,7 +45,7 @@ then the clock time it landed) and **FLT TIME**; the tower logs size and speed.
 | `--relay ws://HOST:8765` | go through a relay instead of the LAN (e.g. across the internet) |
 | `aircargo relay --port 8765` | run a relay |
 | `--name` · `--downloads` · `--port` · `--no-splash` | callsign · arrivals folder · listen port · skip the take-off screen |
-| `AIRCARGO_SECRET` · `AIRCARGO_RELAY` · `AIRCARGO_DOWNLOADS` · `AIRCARGO_PHOSPHOR` | environment equivalents |
+| `AIRCARGO_SECRET` · `AIRCARGO_RELAY` · `AIRCARGO_DOWNLOADS` · `AIRCARGO_THEME` | environment equivalents |
 
 ### Docker
 
@@ -185,7 +185,7 @@ Not audited. Fine for your own devices on your own network; don't rely on it aga
 | `src/aircargo/session.py` | protocol: links, handshake, forwarding, file transfer, HTTP for the phone page |
 | `src/aircargo/discovery.py` | encrypted UDP beacons |
 | `src/aircargo/crypto.py` | key derivation, frame sealing |
-| `src/aircargo/config.py` | remembered preferences (colour) |
+| `src/aircargo/config.py` | remembered preferences (theme) |
 | `src/aircargo/relay.py` | optional relay |
 | `src/aircargo/art.py` | take-off screen drawing |
 | `src/aircargo/web/` | phone page + vendored crypto (`scripts/build-noble.sh` rebuilds it) |

@@ -10,14 +10,14 @@ import sys
 from pathlib import Path
 
 LAN_PORT = 47475
-PHOSPHORS = ["amber", "green", "blue", "white"]
 
 
-def saved_phosphor() -> str:
+def saved_theme() -> str:
     from aircargo import config
 
-    ph = config.load().get("phosphor")
-    return ph if ph in PHOSPHORS else "amber"
+    saved = config.load()
+    name = saved.get("theme") or saved.get("phosphor")  # "phosphor": earlier versions
+    return name if isinstance(name, str) and name else "amber"  # unknown names fall back to amber in the app
 
 
 def peer_addr(text: str) -> tuple[str, int]:
@@ -42,10 +42,11 @@ def main() -> None:
     p.add_argument("--peer", action="append", type=peer_addr, default=[], metavar="HOST[:PORT]",
                    help=f"LAN: dial this station directly when discovery is blocked (repeatable; port {LAN_PORT})")
     p.add_argument("--port", type=int, default=LAN_PORT, help="LAN: port to listen on (default %(default)s)")
-    p.add_argument("--phosphor", choices=PHOSPHORS,
-                   default=os.environ.get("AIRCARGO_PHOSPHOR") or saved_phosphor(),
-                   help="screen colour (env AIRCARGO_PHOSPHOR; default: the last one picked with F4, "
-                        "remembered in ~/.config/aircargo/config.json)")
+    p.add_argument("--theme", "--phosphor", dest="theme", metavar="NAME",
+                   default=os.environ.get("AIRCARGO_THEME") or os.environ.get("AIRCARGO_PHOSPHOR") or saved_theme(),
+                   help="screen colours: amber, green, blue, white, or any Textual theme such as tokyo-night, "
+                        "nord, dracula (env AIRCARGO_THEME). Default: the last one picked with F4 / ctrl+p, "
+                        "remembered in ~/.config/aircargo/config.json")
     p.add_argument("--no-splash", action="store_true", help="skip the take-off screen")
     p.add_argument("--name", default=socket.gethostname().split(".")[0],
                    help="your callsign (default: hostname)")
@@ -62,7 +63,7 @@ def main() -> None:
 
     AirCargoApp(args.name[:24].upper(), secret, args.downloads.expanduser(),
                 relay=args.relay, peers=args.peer, port=args.port, splash=not args.no_splash,
-                phosphor=args.phosphor).run()
+                theme=args.theme).run()
 
 
 def relay_main(argv: list[str]) -> None:

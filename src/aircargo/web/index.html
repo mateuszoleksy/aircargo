@@ -15,7 +15,7 @@
   :root[data-ph="white"] { --fg: #e6e6e6; --dim: #9a9a9a; --acc: #ffffff; --bg: #070707; --panel: #1a1a1a; --err: #ff6666; }
 
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text, var(--fg)); }
   body {
     display: flex; flex-direction: column; height: 100dvh;
     font: 14px/1.35 ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, "Liberation Mono", monospace;
@@ -526,16 +526,43 @@ const HELP = [
   " tap arrival   save the file",
   " /who          aircraft in your airspace",
   " /name NAME    change your callsign",
-  " /phosphor     amber/green/blue/white",
+  " /phosphor     station/amber/green/blue/white",
   "──────────────────────────────────────",
 ];
+// ── colours: "station" mirrors the terminal's theme (tokyo-night, nord … via /palette.json) ──
 const PHOSPHORS = ["amber", "green", "blue", "white"];
+const LOOKS = ["station", ...PHOSPHORS];
+const VARS = ["fg", "dim", "acc", "bg", "panel", "err", "text"];
+let stationPalette = null;
+const look = () => (LOOKS.includes(local.get("aircargo.ph")) ? local.get("aircargo.ph") : "station");
+function paint() {
+  const root = document.documentElement, pal = stationPalette;
+  for (const v of VARS) root.style.removeProperty("--" + v);
+  root.style.colorScheme = "";
+  if (look() === "station" && pal) {
+    delete root.dataset.ph;
+    for (const v of VARS) if (/^#[0-9a-f]{6}$/i.test(pal[v] || "")) root.style.setProperty("--" + v, pal[v]);
+    if (pal.dark === false) root.style.colorScheme = "light";
+  } else {
+    const hinted = session.get("aircargo.p");  // the station's colour from the QR, before /palette.json answers
+    root.dataset.ph = PHOSPHORS.includes(look()) ? look() : PHOSPHORS.includes(hinted) ? hinted : "amber";
+  }
+  document.querySelector('meta[name="theme-color"]').content = getComputedStyle(root).getPropertyValue("--bg").trim();
+}
+async function fetchPalette() {
+  try {
+    const r = await fetch("/palette.json", { cache: "no-store" });
+    if (r.ok) { const pal = await r.json(); if (pal && pal.bg) stationPalette = pal; }
+  } catch {}
+  paint();
+}
 function phosphor() {
-  const cur = document.documentElement.dataset.ph || "amber";
-  const next = PHOSPHORS[(PHOSPHORS.indexOf(cur) + 1) % PHOSPHORS.length];
-  document.documentElement.dataset.ph = next;
-  document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
+  const next = LOOKS[(LOOKS.indexOf(look()) + 1) % LOOKS.length];
   local.set("aircargo.ph", next);
+  paint();
+  say(next === "station"
+    ? `PHOSPHOR STATION ─ following ${(stationPalette && stationPalette.name || "the terminal").toUpperCase()}`
+    : `PHOSPHOR ${next.toUpperCase()}`, "dim");
 }
 $("#mast").onclick = phosphor;
 $("#bar").onsubmit = (e) => {
@@ -569,13 +596,9 @@ $("#files").onchange = (e) => {
 };
 
 // ── boot ─────────────────────────────────────────────────────────────────────
-{
-  const ph = [local.get("aircargo.ph"), session.get("aircargo.p")].find((c) => PHOSPHORS.includes(c));
-  if (ph) {
-    document.documentElement.dataset.ph = ph;
-    document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
-  }
-}
+paint();
+fetchPalette();
+setInterval(() => { if (look() === "station" && document.visibilityState === "visible") fetchPalette(); }, 10000);
 setInterval(() => { refreshMast(); for (const r of rows.values()) tick(r); }, 1000);
 if (typeof noble === "undefined") {
   splash.check("FLIGHT SYSTEMS", "FAULT");
@@ -603,6 +626,7 @@ if (typeof noble === "undefined") {
   }, HEARTBEAT);
   document.addEventListener("visibilitychange", () => {   // phone unlocked: reconnect right away
     if (document.visibilityState === "visible" && !ws) connect();
+    if (document.visibilityState === "visible") fetchPalette();
   });
   window.addEventListener("beforeunload", () => { try { send({ t: "bye" }); } catch {} });
 }
