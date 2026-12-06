@@ -24,6 +24,13 @@ No accounts, no cloud: computers on the same network find each other, phones joi
 uvx --from git+https://github.com/mateuszoleksy/aircargo aircargo
 ```
 
+### Install
+
+```sh
+uv tool install git+https://github.com/mateuszoleksy/aircargo
+aircargo
+```
+
 Enter the same **shared secret** everywhere. Your hostname is your callsign.
 
 | Do | How |
